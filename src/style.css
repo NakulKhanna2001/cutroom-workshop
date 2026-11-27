@@ -40,6 +40,7 @@ a { color: var(--blue); }
 .toolbar-units .icon { width: 16px; height: 16px; }
 .print-button { background: #fbfcfc; border: 1px solid #fbfcfc; color: var(--navy); border-radius: 5px; padding: 8px 14px; gap: 8px; font-weight: 620; font-size: .88rem; min-height: 38px; }
 .print-button:hover:enabled { background: #dfeaf2; border-color: #dfeaf2; }
+.workshop-home { color: #fff; font-weight: 650; text-underline-offset: 3px; }
 .workspace { margin: 0 auto; width: min(1536px, 100%); display: grid; grid-template-columns: minmax(250px, 308px) minmax(0, 1fr); align-items: start; gap: clamp(24px, 2.9vw, 46px); padding: 32px clamp(20px, 3vw, 48px) 60px; }
 .editor { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
 .editor-title, .parts-heading, .plan-title, .drawing-heading, .sequence-heading, .diagram-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }

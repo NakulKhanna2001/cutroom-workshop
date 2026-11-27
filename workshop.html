@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#223e53" />
+    <title>Cutroom Workshop</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23223e53'/%3E%3Cpath fill='%23f3c998' d='M6 6h8v20H6zm11 0h9v8h-9zm0 11h9v9h-9z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/workshop.css" />
+    <script type="module" src="/src/workshop-ui.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#/jobs" aria-label="Cutroom Workshop home"
+          ><i class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></i
+          ><span>Cutroom <span class="brand-unit">Workshop</span></span></a
+        >
+        <nav aria-label="Main navigation">
+          <a data-nav="jobs" href="#/jobs">Jobs</a><a data-nav="stock" href="#/stock">Stock</a>
+        </nav>
+        <a class="calculator" href="/planner">Sheet calculator <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <main id="main-content" tabindex="-1"><p class="loading">Loading workshop…</p></main>
+    <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+    <dialog id="complete-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <div class="dialog-head"><h2 id="confirm-title">Complete this job?</h2></div>
+      <p id="confirm-text"></p>
+      <div class="dialog-actions">
+        <button class="button" type="button" data-action="cancel-complete" autofocus>Keep editing</button
+        ><button class="button primary" type="button" data-action="confirm-complete">
+          Confirm completion
+        </button>
+      </div>
+    </dialog>
+    <noscript><p>Enable JavaScript to manage cutting jobs and stock.</p></noscript>
+  </body>
+</html>

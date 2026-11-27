@@ -4,3 +4,4 @@ output/playwright/
 .playwright-cli/
 dist/*
 !dist/sheet-cutting-planner.html
+.workshop/

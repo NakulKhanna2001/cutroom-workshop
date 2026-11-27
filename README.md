@@ -1,18 +1,55 @@
-# Sheet Cutting Planner
+# Cutroom Workshop
 
-Enter your cabinet panels, sheet dimensions and blade width. The planner shows where each part goes, which pieces may turn through 90°, and the order of full-length cuts. Select a cut number to highlight it on the sheet. **Print plan** produces diagrams and numbered instructions for every sheet in the order.
+Cutroom plans cabinet jobs against the sheets and remnants a workshop actually owns. Save an order, preview its cuts, then record completion. Usable offcuts enter the stockroom with a link to the job that produced them. Open a second job to see where that material goes next.
 
-![The sample cabinet order on a single plywood sheet](docs/cabinet-preview.png)
+![Stock history showing a cabinet offcut used for a subsequent drawer job](docs/workshop-stock.png)
 
-## Open the workbench
+## Run the workshop
 
-The [standalone HTML](dist/sheet-cutting-planner.html) contains the complete app. Download it, then open the file in your browser. It works offline. To run the source locally, use Node.js 20 or later.
+Use Node.js **22.13 or later**. From the project directory, run:
 
 ```sh
 npm start
 ```
 
-Open [the local workbench](http://127.0.0.1:4173/). The server binds to your own machine. The app and tests use the Node and browser standard libraries.
+Open [the workshop](http://127.0.0.1:4173/). Jobs, inventory, previews and completed cut records live in SQLite on your machine. Its default location is `.workshop/workshop.sqlite`. Set `WORKSHOP_DB` to choose another database, or `PORT` to use another local port. On a fresh database, the sample button creates a separate pair of jobs and matching stock. Opening the sample again reopens the same work.
+
+### Try the two-job example
+
+1. Choose **Try sample workshop** and preview **Entryway cabinet**. The 900 × 500 mm side comes from a full sheet. A 590 × 270 mm shelf comes from a shop remnant.
+2. Inspect the diagrams and numbered cuts. Completing the job consumes those two physical items. The stockroom records each returned rectangle with both sides at least 100 mm.
+3. Open **Drawer divider** and preview it. Its 220 × 160 mm panel fits a remnant from the first job. Open the stock record to trace the material back to its source job.
+
+The **Jobs** view keeps editable drafts and completed cut records. **Stock** tracks individual sheets and offcuts, with dimensions, material, thickness and source. Previewing leaves inventory available. Completion records the selected stock, final cut plan and returned offcuts in one database transaction. If two jobs preview the same item, only one can consume it. Retrying a successful completion returns the original receipt.
+
+### How real-stock planning works
+
+Material and thickness must match, and panel rotation follows the order's grain settings. The allocator prefers fewer full sheets, then less total stock area, then fewer stock items. It searches exactly when the job has at most seven physical panels and the inventory contains at most twelve matching available items. Larger searches use a deterministic heuristic. Every chosen sheet passes the same independent cut-by-cut geometry replay as the standalone calculator. A preview can fail when the available stock cannot supply an order; heuristic failures carry that qualification.
+
+| Part of the project | Responsibility |
+|---|---|
+| [Inventory allocator](src/workshop-planner.js) | Assigns panel instances across real stock of different sizes, preserves their identity and verifies their geometry. |
+| [SQLite workshop store](workshop/store.js) | Saves revisions and previews, checks stale work, records completed jobs and offcut provenance. |
+| [Local HTTP API](workshop/http.js) | Exposes jobs, inventory, previews and completion to the browser. |
+| [Workshop screens](workshop.html) | Job editing, stock intake, cutting diagrams, completion receipts and printing. |
+
+Run `npm test` to exercise the geometry, allocation, storage and HTTP paths. The integration tests run in temporary databases and cover a complete two-job offcut transfer.
+
+For the browser regression check, install the development tools and Chromium once:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:browser
+```
+
+This check opens two independent job views, completes competing previews, recovers from stale stock, imports a calculator order, and prints the completed cut record. All test stock and jobs live in a temporary database.
+
+## Use the separate sheet calculator
+
+The [sheet calculator](http://127.0.0.1:4173/planner) plans against repeated sheets of one size. Its [standalone HTML](dist/sheet-cutting-planner.html) also works by double-clicking the downloaded file. Select a cut number to highlight it and use **Print plan** to print every sheet.
+
+![The calculator's six-panel cabinet order on one plywood sheet](docs/cabinet-preview.png)
 
 The example cabinet has six pieces and uses a **2440 × 1220 mm** sheet with a **3 mm** blade. The generated layout uses **one sheet and ten cuts**. Finished panels cover **85.02%** of the stock. The rest is accounted for as offcuts and material removed by the blade. [View the one-page cut sheet](docs/cabinet-cut-sheet.pdf).
 

@@ -216,6 +216,9 @@ function buildPrintPages(result, job, info) {
 
 function startPlanner() {
   const get = id => document.getElementById(id);
+  if (location.protocol === 'http:' && ['/planner', '/index.html'].includes(location.pathname)) {
+    get('workshop-home').hidden = false;
+  }
   const rows = get('part-rows');
   let version = 0;
   let timer;
