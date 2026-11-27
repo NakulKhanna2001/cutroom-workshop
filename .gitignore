@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+output/playwright/
+.playwright-cli/
+dist/*
+!dist/sheet-cutting-planner.html

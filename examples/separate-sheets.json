@@ -1,0 +1,12 @@
+{
+  "method": "heuristic",
+  "lowerBound": 1,
+  "sheets": [
+    { "kind": "cut", "axis": "x", "at": 400,
+      "first": { "kind": "part", "id": "Shelf", "instance": 1, "rotated": false },
+      "second": { "kind": "offcut" } },
+    { "kind": "cut", "axis": "x", "at": 400,
+      "first": { "kind": "part", "id": "Shelf", "instance": 2, "rotated": false },
+      "second": { "kind": "offcut" } }
+  ]
+}

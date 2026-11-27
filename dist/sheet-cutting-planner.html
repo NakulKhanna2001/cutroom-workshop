@@ -1,0 +1,1415 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#193146">
+  <title>Sheet Cutting Planner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23193146'/%3E%3Cpath d='M5 6h10v20H5zM18 6h9v8h-9zM18 17h9v9h-9z' fill='%23edbe7f'/%3E%3C/svg%3E">
+  <style>
+:root {
+  color-scheme: light;
+  --ink: #1c3041;
+  --quiet: #526574;
+  --blue: #145f9a;
+  --navy: #193146;
+  --line: #ccd5dc;
+  --fine: #e0e5e9;
+  --paper: #fff;
+  --surface: #f4f6f7;
+  --wood: #edc28c;
+  font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--surface);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button, select, summary, .rotation { cursor: pointer; }
+button { border: 0; }
+button:disabled { cursor: default; opacity: .48; }
+a { color: var(--blue); }
+:focus-visible { outline: 3px solid #087abc; outline-offset: 3px; }
+[hidden] { display: none !important; }
+.icon-library { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.icon { width: 19px; height: 19px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sr-only, .skip-link:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; position: absolute; overflow: hidden; white-space: nowrap; }
+.skip-link:focus { position: fixed; left: .8rem; top: .8rem; z-index: 5; background: white; color: var(--blue); padding: .6rem 1rem; }
+.topbar { background: var(--navy); color: #fff; border-bottom: 3px solid #c69e68; }
+.topbar-inner { width: min(1536px, 100%); margin-inline: auto; display: flex; align-items: center; justify-content: space-between; min-height: 72px; padding: 0 clamp(20px, 3vw, 48px); gap: 15px; }
+.wordmark, .toolbar-actions, .toolbar-units, .print-button { display: inline-flex; align-items: center; }
+.wordmark { gap: 13px; font-size: clamp(1.15rem, 1.4vw, 1.45rem); font-weight: 660; letter-spacing: -.045em; }
+.brand-mark { width: 30px; height: 30px; flex: 0 0 auto; }
+.toolbar-actions { gap: 25px; }
+.toolbar-units { color: #d9e4ea; font-size: .85rem; gap: 7px; }
+.toolbar-units .icon { width: 16px; height: 16px; }
+.print-button { background: #fbfcfc; border: 1px solid #fbfcfc; color: var(--navy); border-radius: 5px; padding: 8px 14px; gap: 8px; font-weight: 620; font-size: .88rem; min-height: 38px; }
+.print-button:hover:enabled { background: #dfeaf2; border-color: #dfeaf2; }
+.workspace { margin: 0 auto; width: min(1536px, 100%); display: grid; grid-template-columns: minmax(250px, 308px) minmax(0, 1fr); align-items: start; gap: clamp(24px, 2.9vw, 46px); padding: 32px clamp(20px, 3vw, 48px) 60px; }
+.editor { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.editor-title, .parts-heading, .plan-title, .drawing-heading, .sequence-heading, .diagram-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.editor-title { background: #eaf0f3; border-bottom: 1px solid var(--line); padding: 15px 19px; border-radius: 7px 7px 0 0; }
+.editor-title h2 { font-size: 1.2rem; font-weight: 650; letter-spacing: -.035em; }
+.editor-title { gap: 5px; flex-wrap: wrap; }
+.order-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.order-actions button { border: 1px solid #b9c8d2; border-radius: 4px; padding: 4px 7px; background: #f8fafb; color: #2e5068; font-size: .72rem; font-weight: 600; }
+.order-actions button:hover:enabled { background: #dcebf4; border-color: #809fb4; }
+.order-feedback { background: #edf5f5; color: #315765; font-size: .79rem; padding: 9px 16px; border-bottom: 1px solid #c7dadc; overflow-wrap: anywhere; }
+.order-feedback.order-error { background: #faf0e7; border-color: #dcbaa3; color: #794628; }
+.mobile-jump { display: none; }
+.stock-section, .parts-section { padding: 18px 19px; }
+.stock-section { border-bottom: 1px solid var(--line); }
+.section-heading { display: flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 670; letter-spacing: -.018em; }
+.section-heading .icon { color: #476679; width: 18px; height: 18px; }
+.stock-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 14px; }
+.stock-fields label, .kerf-field label, .part-fields label { font-size: .78rem; color: var(--quiet); font-weight: 570; }
+input[type=number], input[type=text] { display: block; min-width: 0; width: 100%; height: 34px; border: 1px solid #bac7cf; border-radius: 4px; background: #fff; padding: 5px 8px; color: var(--ink); font-size: .91rem; }
+input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input:focus { border-color: #2279af; }
+.unit-input { display: block; position: relative; }
+.unit-input input { padding-right: 33px; }
+.stock-fields .unit-input, .part-fields input { margin-top: 4px; }
+.unit-input > span { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); font-size: .71rem; color: #526775; pointer-events: none; }
+.kerf-field { display: grid; grid-template-columns: 1fr minmax(64px, 35%); align-items: center; gap: 8px; margin-top: 12px; }
+.kerf-field .unit-input input { height: 31px; }
+.parts-heading { padding-bottom: 3px; }
+#type-count, #sequence-count { color: var(--quiet); font-size: .8rem; }
+.part-row { padding: 15px 0 13px; border-bottom: 1px solid var(--fine); }
+.row-heading { display: grid; align-items: center; grid-template-columns: 24px minmax(0, 1fr) 26px; gap: 7px; }
+.part-code { background: #efe0ca; border: 1px solid #c3a177; border-radius: 4px; color: #563e25; display: grid; place-items: center; width: 24px; height: 24px; font-size: .78rem; line-height: 1; font-weight: 700; }
+.row-heading input { height: 30px; font-size: .89rem; font-weight: 620; }
+.remove-button, .icon-button { padding: 0; display: grid; place-items: center; color: var(--quiet); background: transparent; border-radius: 4px; }
+.remove-button { width: 26px; height: 30px; }
+.remove-button .icon { width: 15px; height: 15px; }
+.remove-button:hover { color: #9d3829; background: #f9f0ec; }
+.part-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(48px, .58fr); gap: 7px; margin: 9px 0 6px; }
+.part-fields label { font-weight: 530; font-size: .73rem; }
+.part-fields input { height: 30px; font-size: .85rem; }
+.rotation { display: inline-flex; align-items: center; gap: 6px; min-height: 21px; font-size: .74rem; color: var(--quiet); }
+.rotation input { width: 14px; height: 14px; margin: 0; accent-color: var(--blue); cursor: pointer; }
+.add-button { width: 100%; min-height: 36px; display: flex; justify-content: center; align-items: center; gap: 6px; border: 1px dashed #7f9aaf; border-radius: 4px; background: #f3f7fa; color: var(--blue); font-size: .86rem; font-weight: 620; margin-top: 14px; }
+.add-button:hover:enabled { background: #e6f0f7; border-color: var(--blue); }
+.add-button .icon { width: 15px; height: 15px; }
+.plan { min-width: 0; }
+.plan-title { justify-content: flex-start; gap: 15px; min-height: 43px; }
+.plan-title h1 { font-size: clamp(2rem, 2.6vw, 2.74rem); line-height: 1.1; font-weight: 640; letter-spacing: -.06em; }
+.method { display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; font-weight: 650; color: #285a79; padding: 4px 8px; border-radius: 4px; background: #dfecf3; white-space: nowrap; }
+.method .icon { width: 13px; height: 13px; stroke-width: 2.3; }
+.method.is-heuristic { color: #79532a; background: #f2e8d7; }
+.plan-message { display: flex; align-items: flex-start; gap: 12px; padding: 24px; margin-top: 22px; background: #e9f0f4; border: 1px solid #cbdbe5; border-radius: 6px; color: var(--ink); }
+.plan-message > .icon { margin-top: 2px; }
+.plan-message h2 { font-size: 1.03rem; font-weight: 640; }
+.plan-message p { color: var(--quiet); margin-top: 5px; overflow-wrap: anywhere; }
+.plan-message.message-error { border-color: #dcbaa3; background: #faf0e7; }
+.message-error > .icon { color: #8b5128; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--line); margin: 20px 0; padding: 15px 0 13px; }
+.metrics > div { padding: 0 clamp(10px, 2.1vw, 32px); border-left: 1px solid var(--line); display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 3px; }
+.metrics > div:first-child { padding-left: 0; border-left: 0; }
+.metrics dt { font-size: .8rem; font-weight: 530; line-height: 1.2; color: var(--quiet); }
+.metrics dd { font-size: clamp(1.6rem, 2.3vw, 2.25rem); letter-spacing: -.055em; font-weight: 610; line-height: 1.04; }
+.drawing { border: 1px solid #bcc9d2; border-radius: 7px; background: #fff; overflow: hidden; }
+.drawing-heading { padding: 13px 18px; border-bottom: 1px solid var(--line); }
+.drawing-heading > div:first-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+.drawing-heading h2, .sequence-heading h2 { font-size: 1.2rem; font-weight: 650; letter-spacing: -.035em; }
+.stock-dims { padding-left: 12px; border-left: 1px solid var(--line); color: var(--quiet); font-size: .8rem; }
+#sheet-navigation { display: flex; align-items: center; gap: 4px; }
+.icon-button { border: 1px solid var(--line); width: 29px; height: 29px; }
+.icon-button .icon, .sheet-select .icon { width: 13px; height: 13px; }
+.icon-button:hover:enabled, .sheet-select:hover { background: #e9f1f6; }
+.sheet-select { position: relative; display: block; border-radius: 4px; }
+.sheet-select select { appearance: none; background: transparent; border: 1px solid var(--line); border-radius: 4px; height: 29px; padding: 2px 22px 2px 9px; font-size: .77rem; }
+.sheet-select .icon { position: absolute; top: 8px; right: 5px; pointer-events: none; }
+.sheet-diagram { background-color: #eaf0f2; background-image: linear-gradient(#6c91a21c 1px, transparent 1px),linear-gradient(90deg, #6c91a21c 1px, transparent 1px); background-size: 22px 22px; }
+.cut-diagram { display: block; width: 100%; max-height: min(53vh, 510px); min-height: 210px; overflow: visible; }
+.dimension-tick, .dimension-rule { fill: none; stroke: #516671; stroke-width: 1; }
+.dimension-rule { stroke: #71858f; }
+.dimension-text, .diagram-part-name, .diagram-part-size, .diagram-offcut, .highlight-label { text-anchor: middle; }
+.dimension-text { fill: #2c4756; font-size: 14px; font-weight: 600; }
+.piece-outline { stroke: #88663f; stroke-width: .5px; }
+.offcut-outline { stroke: #899a92; stroke-width: .6px; }
+.sheet-outline { stroke: #4e4f42; stroke-width: 1.3px; vector-effect: non-scaling-stroke; }
+.diagram-part-name { fill: #3b2e20; font-weight: 650; letter-spacing: -.025em; }
+.diagram-part-size { fill: #4e4030; }
+.diagram-offcut { fill: #344840; stroke: #e6e9e7; stroke-width: 4px; paint-order: stroke; font-weight: 590; }
+.saw-line { stroke: #31596e; stroke-width: 1.35px; stroke-dasharray: 5 2.75; vector-effect: non-scaling-stroke; }
+.cut-highlight { stroke: #0065b4; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.highlight-label { font-weight: 650; font-size: 13px; fill: #fff; }
+.diagram-footer { flex-wrap: wrap; padding: 13px 18px; border-top: 1px solid var(--line); }
+.legend, .legend > span { display: flex; align-items: center; }
+.legend { flex-wrap: wrap; gap: 9px 20px; }
+.legend > span, .scale-label { color: var(--quiet); font-size: .76rem; }
+.legend > span { gap: 6px; }
+.swatch { display: inline-block; width: 17px; height: 12px; border-radius: 1px; }
+.panel-swatch { background: #e8c493; border: 1px solid #96764d; }
+.offcut-swatch { background: repeating-linear-gradient(-45deg,#dce2de 0 3px,#9daea4 3px 4px); border: 1px solid #8e9d97; }
+.cut-swatch { height: 0; border-top: 2px dashed #31596e; border-radius: 0; }
+.sequence { margin-top: 26px; }
+.sequence-heading { justify-content: flex-start; gap: 10px; }
+.sequence-note, .location-note { color: var(--quiet); font-size: .82rem; margin: 5px 0 13px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .85rem; line-height: 1.35; text-align: left; }
+th { color: #475c6a; font-size: .73rem; text-align: left; font-weight: 630; }
+th, td { padding: 9px 9px; vertical-align: middle; border-bottom: 1px solid var(--fine); }
+th { background: #e7ecef; border-block: 1px solid var(--line); }
+th:first-child, td:first-child { padding-left: 13px; }
+.cut-table th:first-child { width: 9%; }
+.cut-table th:nth-child(2) { width: 37%; }
+.cut-table th:nth-child(3) { width: 22%; }
+.cut-table:has(button[aria-pressed=true]) tr:has(button[aria-pressed=true]) { background: #e5f0f7; }
+.cut-number { background: #edf2f5; color: #305773; border: 1px solid #bbcbd5; border-radius: 4px; display: inline-grid; place-items: center; min-width: 27px; min-height: 27px; padding: 0 4px; font-size: .78rem; font-weight: 650; }
+button.cut-number:hover, .cut-number[aria-pressed=true] { color: white; background: var(--blue); border-color: var(--blue); }
+.workpiece { display: flex; flex-wrap: wrap; gap: 2px 9px; align-items: baseline; }
+.piece-path { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: .82em; overflow-wrap: anywhere; }
+.workpiece-size { font-size: .83em; color: var(--quiet); }
+.direction { display: inline-flex; align-items: center; gap: 7px; }
+.axis { width: 10px; height: 10px; display: inline-block; border: 1px solid #9babb5; background: #e6ebee; border-radius: 1px; position: relative; flex: 0 0 auto; }
+.axis-x::after, .axis-y::after { content: ''; position: absolute; background: #587487; }
+.axis-x::after { width: 1.5px; height: 10px; left: 3px; top: -1px; }
+.axis-y::after { height: 1.5px; width: 10px; left: -1px; top: 3px; }
+.measure strong { font-weight: 630; }
+.empty-cuts { font-size: .87rem; padding: 12px 0; }
+.piece-details { margin-top: 18px; border-block: 1px solid var(--line); }
+.piece-details summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 14px 2px; color: var(--blue); font-size: .9rem; font-weight: 610; }
+.piece-details summary::-webkit-details-marker { display: none; }
+.piece-details summary .icon { width: 15px; height: 15px; }
+.piece-details[open] summary .icon { transform: rotate(180deg); }
+.locations { min-width: 0; }
+.locations h3 { font-size: .94rem; margin: 16px 0 8px; }
+.locations td { overflow-wrap: anywhere; }
+.area-totals { color: var(--quiet); font-size: .8rem; padding-block: 16px; }
+#print-pages { display: none; }
+@media (min-width: 1520px) {
+  .workspace { grid-template-columns: 328px minmax(0, 1fr); }
+  .stock-section, .parts-section { padding-inline: 22px; }
+}
+@media (max-width: 960px) and (min-width: 761px) {
+  .workspace { grid-template-columns: 246px minmax(0, 1fr); gap: 20px; }
+  .stock-section, .parts-section, .editor-title { padding-inline: 13px; }
+  .cut-table .axis { display: none; }
+  .cut-table .workpiece { display: grid; }
+  .cut-table td, .cut-table th { padding-inline: 5px; }
+}
+@media (max-width: 760px) {
+  .topbar-inner { min-height: 59px; padding: 0 16px; }
+  .wordmark { gap: 8px; font-size: 1.08rem; }
+  .brand-mark { width: 25px; height: 25px; }
+  .toolbar-units { display: none; }
+  .print-button { gap: 5px; padding: 6px 9px; min-height: 33px; font-size: .79rem; }
+  .print-button .icon { width: 15px; height: 15px; }
+  .workspace { display: flex; flex-direction: column; align-items: stretch; padding: 20px 15px 35px; gap: 24px; }
+  .plan { order: -1; }
+  .plan-title { gap: 8px; flex-wrap: wrap; min-height: unset; }
+  .plan-title h1 { font-size: 1.9rem; }
+  .mobile-jump { display: inline-flex; align-items: center; font-size: .81rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .editor-title .mobile-jump { margin-left: 5px; }
+  .plan-title .mobile-jump { margin-left: auto; order: 2; }
+  .method { font-size: .65rem; padding: 3px 5px; gap: 2px; }
+  .method .icon { width: 11px; height: 11px; }
+  .metrics { padding: 12px 0; margin: 15px 0; }
+  .metrics > div { padding-inline: 8px; gap: 4px; }
+  .metrics dt { font-size: .69rem; }
+  .metrics dd { font-size: 1.53rem; }
+  .drawing-heading { padding: 10px; gap: 6px; }
+  .drawing-heading > div:first-child { gap: 4px; }
+  .drawing-heading h2, .sequence-heading h2 { font-size: 1.08rem; }
+  .stock-dims { padding-left: 7px; margin-left: 4px; font-size: .72rem; }
+  .sheet-diagram { background-size: 15px 15px; }
+  .cut-diagram { min-height: 165px; max-height: 440px; }
+  .dimension-text { font-size: 21px; }
+  .diagram-footer { gap: 5px; padding: 9px 10px; }
+  .legend { gap: 4px 11px; }
+  .legend > span, .scale-label { font-size: .69rem; }
+  .swatch { width: 13px; height: 9px; }
+  .cut-swatch { height: 0; }
+  .sequence { margin-top: 20px; }
+  .sequence-note, .location-note { font-size: .77rem; }
+  .workpiece { display: grid; }
+  th, td { padding: 7px 5px; }
+  th:first-child, td:first-child { padding-left: 6px; }
+  table { font-size: .78rem; }
+  .direction { gap: 4px; }
+  .cut-table th:nth-child(2) { width: 31%; }
+  .cut-table th:nth-child(3) { width: 24%; }
+  .part-row { padding: 13px 0; }
+  .row-heading input, .part-fields input { height: 35px; }
+  .rotation { min-height: 26px; }
+}
+@media (max-width: 420px) {
+  .direction .axis { display: none; }
+  .drawing-heading:has(#sheet-navigation:not([hidden])) > div:first-child { display: block; }
+  .drawing-heading:has(#sheet-navigation:not([hidden])) .stock-dims { border: 0; padding: 0; margin: 0; }
+}
+@media (max-width: 365px) {
+  .plan-title h1 { font-size: 1.65rem; }
+  .scale-label { display: none; }
+  .brand-mark { width: 21px; height: 21px; }
+}
+@page { size: auto; margin: 13mm; }
+@media print {
+  :root, body { background: #fff; color: #18252d; font-family: Arial, sans-serif; font-size: 10pt; }
+  .topbar, .workspace, .skip-link, noscript { display: none !important; }
+  #print-pages { display: block; }
+  .print-sheet { break-before: page; }
+  .print-sheet:first-child { break-before: auto; }
+  .print-head { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 6pt; border-bottom: 1pt solid #263b47; color: #253e50; font-size: 9pt; }
+  .print-sheet h1 { font-size: 22pt; margin: 10pt 0 2pt; }
+  .print-sheet h2 { font-size: 14pt; margin: 12pt 0 3pt; break-after: avoid; }
+  .print-meta, .print-sheet .location-note { font-size: 9pt; margin-bottom: 5pt; color: #354854; }
+  .print-diagram { break-inside: avoid; border: .6pt solid #bdc7cc; border-radius: 2pt; background: white; }
+  .print-diagram .cut-diagram { min-height: 0; max-height: 100mm; width: 100%; }
+  .print-sheet .legend { margin-top: 5pt; gap: 14pt; }
+  .print-sheet .legend > span { font-size: 8pt; }
+  .print-sheet .locations h3 { margin-top: 10pt; font-size: 11pt; break-after: avoid; }
+  .print-sheet .table-wrap { overflow: visible; }
+  .print-sheet table { width: 100%; table-layout: fixed; font-size: 8.3pt; }
+  .print-sheet thead { display: table-header-group; }
+  .print-sheet tr { break-inside: avoid; }
+  .print-sheet td, .print-sheet th { padding: 3.2pt 4pt; }
+  .print-sheet th { font-size: 8pt; background: #edf0f2; color: #243947; }
+  .print-sheet .cut-number { border: 0; min-height: 0; min-width: 0; display: inline; background: transparent; padding: 0; color: #243947; font-size: 8pt; }
+  .print-sheet .workpiece { display: flex; }
+  .print-sheet .workpiece-size { font-size: 7.4pt; }
+  .print-sheet .piece-path { font-size: 7.4pt; }
+  .print-sheet .cut-table th:nth-child(1) { width: 7%; }
+  .print-sheet .cut-table th:nth-child(2) { width: 44%; }
+  .print-sheet .cut-table th:nth-child(3) { width: 18%; }
+  .print-sheet.compact-sheet .cut-diagram { max-height: 78mm; }
+  .compact-sheet .cut-table td { padding-block: 2.7pt; }
+  .compact-sheet .locations { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 9pt; align-items: start; }
+  .compact-sheet .locations section { min-width: 0; }
+  .compact-sheet .locations table { table-layout: auto; }
+  .compact-sheet .locations th, .compact-sheet .locations td { padding: 2.5pt 2pt; }
+  .compact-sheet .locations td { overflow-wrap: anywhere; }
+  .compact-sheet .location-note { font-size: 8.3pt; }
+  .print-sheet svg, .print-sheet .swatch { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+</style>
+
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3h10v5M6 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v7H7zM17.5 11h.1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-remove" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="i-stock" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-panels" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="1"/><path d="M11 4v16m0-9h9.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19.5 7"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3.5 10a8 8 0 1 1 1.8 8.2M3 4v6h6"/></symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24"><path d="m3 15 12-12 6 6L9 21zM6.5 11.5l2 2m1-5 2 2m1-5 2 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m12 3 10 17H2zM12 9v5m0 3h.01"/></symbol>
+  </svg>
+  <a class="skip-link" href="#plan">Skip to cutting plan</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="wordmark">
+        <svg class="brand-mark" width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect x="1" y="2" width="12" height="30" rx="1.7" fill="#F5CC94"/><rect x="16" y="2" width="17" height="12" rx="1.7" fill="#F5CC94"/><rect x="16" y="17" width="17" height="15" rx="1.7" fill="#DCAD70"/></svg>
+        <span>Sheet Cutting Planner</span>
+      </div>
+      <div class="toolbar-actions">
+        <span class="toolbar-units"><svg class="icon" aria-hidden="true"><use href="#i-ruler"/></svg> Millimetres</span>
+        <button id="print-plan" class="print-button" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-print"/></svg> Print plan</button>
+      </div>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside class="editor" aria-label="Job inputs" id="inputs" tabindex="-1">
+      <div class="editor-title">
+        <h2>Job setup</h2>
+        <div class="order-actions">
+          <button id="open-order" type="button">Open order</button>
+          <button id="save-order" type="button">Save order</button>
+        </div>
+        <a class="mobile-jump" href="#plan">View plan</a>
+      </div>
+      <input id="order-file" type="file" accept=".json,application/json" hidden>
+      <p id="order-feedback" class="order-feedback" role="status" hidden></p>
+      <form id="job-form" novalidate autocomplete="off">
+        <section class="stock-section" aria-labelledby="stock-heading">
+          <h3 class="section-heading" id="stock-heading"><svg class="icon" aria-hidden="true"><use href="#i-stock"/></svg> Sheet stock</h3>
+          <div class="stock-fields">
+            <label>Width <span class="unit-input"><input id="sheet-width" name="sheetWidth" type="number" required min="1" step="1" inputmode="numeric"><span>mm</span></span></label>
+            <label>Height <span class="unit-input"><input id="sheet-height" name="sheetHeight" type="number" required min="1" step="1" inputmode="numeric"><span>mm</span></span></label>
+          </div>
+          <div class="kerf-field"><label for="kerf">Blade kerf</label><span class="unit-input"><input id="kerf" name="kerf" type="number" required min="0" step="1" inputmode="numeric"><span>mm</span></span></div>
+        </section>
+        <section class="parts-section" aria-labelledby="parts-heading">
+          <div class="parts-heading"><h3 class="section-heading" id="parts-heading"><svg class="icon" aria-hidden="true"><use href="#i-panels"/></svg> Panels</h3><span id="type-count"></span></div>
+          <div id="part-rows"></div>
+          <button type="button" id="add-panel" class="add-button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add panel</button>
+        </section>
+      </form>
+    </aside>
+    <main id="plan" class="plan" tabindex="-1">
+      <div class="plan-title"><h1>Cutting plan</h1><a class="mobile-jump" href="#inputs">Edit inputs</a><span id="method" class="method" hidden></span></div>
+      <div id="plan-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div id="plan-message" class="plan-message"><p>Preparing the cutting plan…</p></div>
+      <div id="results" hidden>
+        <dl class="metrics" id="metrics"></dl>
+        <section class="drawing" aria-labelledby="sheet-heading">
+          <div class="drawing-heading">
+            <div><h2 id="sheet-heading"></h2><span id="stock-dims" class="stock-dims"></span></div>
+            <nav id="sheet-navigation" aria-label="Sheet navigation">
+              <button id="prev-sheet" type="button" class="icon-button" aria-label="Previous sheet"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+              <label class="sheet-select"><span class="sr-only">Select sheet</span><select id="sheet-select"></select><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></label>
+              <button id="next-sheet" type="button" class="icon-button" aria-label="Next sheet"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+            </nav>
+          </div>
+          <div id="sheet-diagram" class="sheet-diagram"></div>
+          <div class="diagram-footer"><div class="legend"><span><i class="swatch panel-swatch"></i>Panel</span><span><i class="swatch offcut-swatch"></i>Offcut</span><span><i class="swatch cut-swatch"></i>Saw cut</span></div><span class="scale-label">Scaled to fit</span></div>
+        </section>
+        <section class="sequence" aria-labelledby="sequence-heading">
+          <div class="sequence-heading"><h2 id="sequence-heading">Cut sequence</h2><span id="sequence-count"></span></div>
+          <p class="sequence-note">Measure on the named workpiece. A is the left or top piece. The blade takes material from the B side, to the right or below the mark.</p>
+          <div id="cut-list"></div>
+        </section>
+        <details id="placement-details" class="piece-details"><summary>Panel placements and offcuts <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></summary><div id="placements"></div></details>
+      </div>
+    </main>
+  </div>
+  <div id="print-pages"></div>
+  <noscript><p>This planner needs JavaScript to calculate a cutting plan.</p></noscript>
+<script>
+(() => {
+  // src/model.js
+  function exampleJob() {
+    return {
+      sheet: { width: 2440, height: 1220 },
+      kerf: 3,
+      parts: [
+        { id: "Cabinet side", width: 1120, height: 560, quantity: 2, canRotate: false },
+        { id: "Shelf", width: 740, height: 540, quantity: 2, canRotate: true },
+        { id: "Cabinet base", width: 740, height: 560, quantity: 1, canRotate: false },
+        { id: "Toe kick", width: 740, height: 85, quantity: 1, canRotate: false }
+      ]
+    };
+  }
+  function integer(value, name, low, high) {
+    if (!Number.isSafeInteger(value) || value < low || value > high) {
+      throw new Error(`${name} must be a whole number from ${low} to ${high}.`);
+    }
+    return value;
+  }
+  function expandJob(job) {
+    const sheetWidth = integer(job?.sheet?.width, "Sheet width (mm)", 1, 1e4);
+    const sheetHeight = integer(job.sheet.height, "Sheet height (mm)", 1, 1e4);
+    integer(job.kerf, "Blade width (mm)", 0, 100);
+    if (!Array.isArray(job.parts) || job.parts.length < 1 || job.parts.length > 60) {
+      throw new Error("Enter between 1 and 60 panel rows.");
+    }
+    const ids = /* @__PURE__ */ new Set();
+    const pieces = [];
+    for (const [index, row] of job.parts.entries()) {
+      const label = `Panel ${index + 1}`;
+      const id = typeof row?.id === "string" ? row.id.trim() : "";
+      if (!id || id.length > 60 || /[\u0000-\u001f\u007f]/u.test(id)) {
+        throw new Error(`${label} needs a single-line name of 1 to 60 characters.`);
+      }
+      if (ids.has(id)) throw new Error(`The panel name "${id}" appears twice. Combine quantities or use distinct names.`);
+      ids.add(id);
+      const width = integer(row.width, `${id} width (mm)`, 1, 1e4);
+      const height = integer(row.height, `${id} height (mm)`, 1, 1e4);
+      const quantity = integer(row.quantity, `${id} quantity`, 1, 60);
+      if (typeof row.canRotate !== "boolean") throw new Error(`${id} needs a true/false rotation setting.`);
+      const fits = width <= sheetWidth && height <= sheetHeight;
+      const fitsRotated = row.canRotate && height <= sheetWidth && width <= sheetHeight;
+      if (!fits && !fitsRotated) throw new Error(`"${id}" will not fit on this sheet in any allowed orientation.`);
+      if (pieces.length + quantity > 60) throw new Error("A cutting order can have at most 60 pieces in total.");
+      for (let instance = 1; instance <= quantity; instance++) {
+        pieces.push({ id, instance, width, height, canRotate: row.canRotate });
+      }
+    }
+    return pieces;
+  }
+
+  // src/solver.js
+  function orientations(piece, sheet) {
+    const options = [];
+    if (piece.width <= sheet.width && piece.height <= sheet.height) {
+      options.push({ piece, width: piece.width, height: piece.height, rotated: false });
+    }
+    if (piece.canRotate && piece.width !== piece.height && piece.height <= sheet.width && piece.width <= sheet.height) {
+      options.push({ piece, width: piece.height, height: piece.width, rotated: true });
+    }
+    return options;
+  }
+  function partLeaf(box) {
+    return { kind: "part", id: box.piece.id, instance: box.piece.instance, rotated: box.rotated };
+  }
+  function cut(axis, at, first, second) {
+    return { kind: "cut", axis, at, first, second };
+  }
+  function trim(stock, box, kerf, content, xFirst, free) {
+    function offcut(width, height) {
+      if (width <= 0 || height <= 0) return null;
+      const node = { kind: "offcut" };
+      if (free) free.push({ width, height, node });
+      return node;
+    }
+    const right = stock.width - box.width;
+    const bottom = stock.height - box.height;
+    if (xFirst) {
+      if (bottom > 0) content = cut("y", box.height, content, offcut(box.width, bottom - kerf));
+      if (right > 0) content = cut("x", box.width, content, offcut(right - kerf, stock.height));
+    } else {
+      if (right > 0) content = cut("x", box.width, content, offcut(right - kerf, box.height));
+      if (bottom > 0) content = cut("y", box.height, content, offcut(stock.width, bottom - kerf));
+    }
+    return content;
+  }
+  function preserveLargestOffcut(stock, box, kerf) {
+    const rightArea = Math.max(0, stock.width - box.width - kerf) * stock.height;
+    const bottomArea = Math.max(0, stock.height - box.height - kerf) * stock.width;
+    return rightArea >= bottomArea;
+  }
+  function buildTree(box, stock, kerf) {
+    let content;
+    if (box.piece) {
+      content = partLeaf(box);
+    } else if (box.axis === "x") {
+      content = cut(
+        "x",
+        box.first.width,
+        buildTree(box.first, { width: box.first.width, height: box.height }, kerf),
+        buildTree(box.second, { width: box.second.width, height: box.height }, kerf)
+      );
+    } else {
+      content = cut(
+        "y",
+        box.first.height,
+        buildTree(box.first, { width: box.width, height: box.first.height }, kerf),
+        buildTree(box.second, { width: box.width, height: box.second.height }, kerf)
+      );
+    }
+    return trim(stock, box, kerf, content, preserveLargestOffcut(stock, box, kerf));
+  }
+  function frontier(mask, boxes, sheet, kerf) {
+    const byWidth = /* @__PURE__ */ new Map();
+    function consider(axis, width, height, first, second) {
+      if (width > sheet.width || height > sheet.height) return;
+      const previous = byWidth.get(width);
+      if (!previous || height < previous.height) {
+        byWidth.set(width, { axis, width, height, first, second });
+      }
+    }
+    const anchor = mask & -mask;
+    for (let left = mask - 1 & mask; left > 0; left = left - 1 & mask) {
+      if (!(left & anchor)) continue;
+      for (const a of boxes[left]) {
+        for (const b of boxes[mask ^ left]) {
+          consider("x", a.width + kerf + b.width, Math.max(a.height, b.height), a, b);
+          consider("y", Math.max(a.width, b.width), a.height + kerf + b.height, a, b);
+        }
+      }
+    }
+    const result = [];
+    let minHeight = Infinity;
+    for (const box of [...byWidth.values()].sort((a, b) => a.width - b.width)) {
+      if (box.height < minHeight) {
+        result.push(box);
+        minHeight = box.height;
+      }
+    }
+    return result;
+  }
+  function solveExact(options, sheet, kerf) {
+    const full = (1 << options.length) - 1;
+    const boxes = [[]];
+    const counts = [0];
+    const choice = [0];
+    for (let mask = 1; mask <= full; mask++) {
+      const anchor = mask & -mask;
+      boxes[mask] = mask === anchor ? options[Math.log2(mask)] : frontier(mask, boxes, sheet, kerf);
+      if (boxes[mask].length > 0) {
+        counts[mask] = 1;
+        choice[mask] = mask;
+        continue;
+      }
+      counts[mask] = Infinity;
+      for (let group = mask - 1 & mask; group > 0; group = group - 1 & mask) {
+        if (!(group & anchor) || !boxes[group].length) continue;
+        const count = 1 + counts[mask ^ group];
+        if (count < counts[mask]) {
+          counts[mask] = count;
+          choice[mask] = group;
+        }
+      }
+    }
+    const sheets = [];
+    for (let rest = full; rest; rest ^= choice[rest]) {
+      const fitting = boxes[choice[rest]];
+      const compact = fitting.reduce((a, b) => a.width * a.height <= b.width * b.height ? a : b);
+      sheets.push(buildTree(compact, sheet, kerf));
+    }
+    return { method: "exact", lowerBound: counts[full], sheets };
+  }
+  function sheetLowerBound(options, sheet, kerf) {
+    let area = 0;
+    let paddedArea = 0;
+    for (const [part] of options) {
+      area += part.width * part.height;
+      paddedArea += (part.width + kerf) * (part.height + kerf);
+    }
+    const areaBound = Math.ceil(Math.max(
+      area / (sheet.width * sheet.height),
+      paddedArea / ((sheet.width + kerf) * (sheet.height + kerf))
+    ));
+    const incompatible = options.map(() => /* @__PURE__ */ new Set());
+    for (let i = 0; i < options.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const share = options[i].some((a) => options[j].some((b) => a.width + b.width + kerf <= sheet.width || a.height + b.height + kerf <= sheet.height));
+        if (!share) {
+          incompatible[i].add(j);
+          incompatible[j].add(i);
+        }
+      }
+    }
+    const indices = options.map((_, i) => i).sort((a, b) => incompatible[b].size - incompatible[a].size);
+    let bound = areaBound;
+    for (const first of indices) {
+      if (incompatible[first].size + 1 <= bound) break;
+      const clique = [first];
+      for (const candidate of indices) {
+        if (clique.every((member) => incompatible[member].has(candidate))) clique.push(candidate);
+      }
+      bound = Math.max(bound, clique.length);
+    }
+    return bound;
+  }
+  var priorities = [
+    (p) => p.width * p.height,
+    (p) => Math.max(p.width, p.height),
+    (p) => Math.min(p.width, p.height),
+    (p) => p.width,
+    (p) => p.height
+  ];
+  function greedyPack(order, sheet, kerf, bestShortSide, keepLargeOffcut) {
+    const sheets = [];
+    const free = [];
+    let cutCount = 0;
+    for (const options of order) {
+      let consider = function(space2, index) {
+        for (const box of options) {
+          const dx2 = space2.width - box.width;
+          const dy2 = space2.height - box.height;
+          if (dx2 < 0 || dy2 < 0) continue;
+          const spareArea = space2.width * space2.height - box.width * box.height;
+          const shortSide = Math.min(dx2, dy2);
+          const primary = bestShortSide ? shortSide : spareArea;
+          const secondary = bestShortSide ? spareArea : shortSide;
+          if (primary < score || primary === score && secondary < tie) {
+            selected = index;
+            chosen = box;
+            score = primary;
+            tie = secondary;
+          }
+        }
+      };
+      let selected = -1;
+      let chosen;
+      let score = Infinity;
+      let tie = Infinity;
+      for (let i = 0; i < free.length; i++) consider(free[i], i);
+      if (selected < 0) {
+        const node = { kind: "offcut" };
+        sheets.push(node);
+        const space2 = { width: sheet.width, height: sheet.height, node };
+        free.push(space2);
+        consider(space2, free.length - 1);
+      }
+      const [space] = free.splice(selected, 1);
+      const dx = space.width - chosen.width;
+      const dy = space.height - chosen.height;
+      const xFirst = keepLargeOffcut ? preserveLargestOffcut(space, chosen, kerf) : dx <= dy;
+      const branch = trim(space, chosen, kerf, partLeaf(chosen), xFirst, free);
+      Object.assign(space.node, branch);
+      cutCount += Number(dx > 0) + Number(dy > 0);
+    }
+    return { sheets, cutCount };
+  }
+  function solveHeuristic(options, sheet, kerf) {
+    const lowerBound = sheetLowerBound(options, sheet, kerf);
+    let best;
+    for (const priority of priorities) {
+      const order = options.slice().sort((a, b) => priority(b[0].piece) - priority(a[0].piece));
+      for (const bestShortSide of [false, true]) {
+        for (const keepLargeOffcut of [true, false]) {
+          const plan = greedyPack(order, sheet, kerf, bestShortSide, keepLargeOffcut);
+          if (!best || plan.sheets.length < best.sheets.length || plan.sheets.length === best.sheets.length && plan.cutCount < best.cutCount) {
+            best = plan;
+          }
+        }
+      }
+    }
+    return { method: "heuristic", lowerBound, sheets: best.sheets };
+  }
+  function solve(job) {
+    const pieces = expandJob(job);
+    const options = pieces.map((piece) => orientations(piece, job.sheet));
+    return pieces.length <= 7 ? solveExact(options, job.sheet, job.kerf) : solveHeuristic(options, job.sheet, job.kerf);
+  }
+
+  // src/verify.js
+  var MAX_TREE_NODES = 4096;
+  function isRecord(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+  function verifyPlan(job, plan) {
+    const requested = expandJob(job);
+    if (!isRecord(plan) || !["exact", "heuristic"].includes(plan.method)) {
+      throw new Error("Plan method must be exact or heuristic.");
+    }
+    if (!Array.isArray(plan.sheets) || plan.sheets.length < 1 || plan.sheets.length > requested.length) {
+      throw new Error("Plan needs at least one sheet and at most one sheet per requested piece.");
+    }
+    if (!Number.isSafeInteger(plan.lowerBound) || plan.lowerBound < 1 || plan.lowerBound > plan.sheets.length) {
+      throw new Error("The lower bound must be a positive integer at most the number of sheets.");
+    }
+    const byId = /* @__PURE__ */ new Map();
+    for (const part of requested) {
+      if (!byId.has(part.id)) byId.set(part.id, /* @__PURE__ */ new Map());
+      byId.get(part.id).set(part.instance, part);
+    }
+    const placed = /* @__PURE__ */ new Set();
+    const visited = /* @__PURE__ */ new WeakSet();
+    const sheets = [];
+    const totals = {
+      sheetArea: job.sheet.width * job.sheet.height * plan.sheets.length,
+      partArea: 0,
+      offcutArea: 0,
+      kerfArea: 0,
+      cutCount: 0,
+      utilization: 0
+    };
+    let nodeCount = 0;
+    for (let index = 0; index < plan.sheets.length; index++) {
+      const sheet = { pieces: [], offcuts: [], cuts: [] };
+      const rootPath = `S${index + 1}`;
+      const stack = [{
+        node: plan.sheets[index],
+        x: 0,
+        y: 0,
+        width: job.sheet.width,
+        height: job.sheet.height,
+        path: rootPath
+      }];
+      while (stack.length) {
+        const { node, x, y, width, height, path } = stack.pop();
+        if (++nodeCount > MAX_TREE_NODES) throw new Error(`Plan exceeds the ${MAX_TREE_NODES}-node replay limit.`);
+        if (!isRecord(node)) throw new Error(`${path} needs a cut, part, or offcut node.`);
+        if (visited.has(node)) throw new Error(`${path} reuses a previous tree node or forms a cycle.`);
+        visited.add(node);
+        const rect = { x, y, width, height, path };
+        if (node.kind === "cut") {
+          const { axis, at } = node;
+          if (axis !== "x" && axis !== "y") throw new Error(`${path} has an invalid cut axis.`);
+          const alongX = axis === "x";
+          const dimension = alongX ? width : height;
+          if (!Number.isSafeInteger(at) || at <= 0 || at >= dimension) {
+            throw new Error(`${path} needs a whole-number cut position strictly inside its rectangle.`);
+          }
+          const kerfUsed = Math.min(job.kerf, dimension - at);
+          const remaining = dimension - at - kerfUsed;
+          if (remaining === 0 && node.second !== null) {
+            throw new Error(`${path}.B must be null because the blade consumes the remaining material.`);
+          }
+          if (remaining > 0 && !isRecord(node.second)) {
+            throw new Error(`${path}.B needs a node for the remaining material.`);
+          }
+          sheet.cuts.push({ ...rect, number: ++totals.cutCount, axis, at, kerfUsed });
+          totals.kerfArea += kerfUsed * (alongX ? height : width);
+          if (remaining > 0) {
+            stack.push({
+              node: node.second,
+              path: path + ".B",
+              x: alongX ? x + at + kerfUsed : x,
+              y: alongX ? y : y + at + kerfUsed,
+              width: alongX ? remaining : width,
+              height: alongX ? height : remaining
+            });
+          }
+          stack.push({
+            node: node.first,
+            path: path + ".A",
+            x,
+            y,
+            width: alongX ? at : width,
+            height: alongX ? height : at
+          });
+          continue;
+        }
+        if ("first" in node || "second" in node) throw new Error(`${path} has children on a leaf node.`);
+        if (node.kind === "offcut") {
+          sheet.offcuts.push(rect);
+          totals.offcutArea += width * height;
+          continue;
+        }
+        if (node.kind !== "part") throw new Error(`${path} has an unknown node kind.`);
+        const part = byId.get(node.id)?.get(node.instance);
+        if (!part) throw new Error(`${path} identifies an unknown part or instance.`);
+        if (placed.has(part)) throw new Error(`${path} duplicates an already placed part instance.`);
+        if (typeof node.rotated !== "boolean" || node.rotated && !part.canRotate) {
+          throw new Error(`${path} has an invalid rotation for this part.`);
+        }
+        const expectedWidth = node.rotated ? part.height : part.width;
+        const expectedHeight = node.rotated ? part.width : part.height;
+        if (width !== expectedWidth || height !== expectedHeight) {
+          throw new Error(`${path} measures ${width} × ${height} mm. Its part requires ${expectedWidth} × ${expectedHeight} mm.`);
+        }
+        placed.add(part);
+        sheet.pieces.push({ ...rect, id: part.id, instance: part.instance, rotated: node.rotated });
+        totals.partArea += width * height;
+      }
+      if (sheet.pieces.length === 0) throw new Error(`${rootPath} contains no requested pieces.`);
+      sheets.push(sheet);
+    }
+    if (placed.size !== requested.length) {
+      const missing = requested.find((part) => !placed.has(part));
+      throw new Error(`Plan is missing part ${JSON.stringify(missing.id)} instance ${missing.instance}.`);
+    }
+    if (totals.partArea + totals.offcutArea + totals.kerfArea !== totals.sheetArea) {
+      throw new Error("Piece area, offcut area, and kerf area must account for all stock.");
+    }
+    totals.utilization = totals.partArea / totals.sheetArea;
+    return { sheets, totals };
+  }
+
+  // src/diagram.js
+  var svgNamespace = "http://www.w3.org/2000/svg";
+  var fills = ["#e6bb83", "#efd0a1", "#e8c496", "#e3b783", "#f0d5ad", "#dab17f"];
+  function svg(tag, attributes = {}, value) {
+    const element2 = document.createElementNS(svgNamespace, tag);
+    for (const [name, attr] of Object.entries(attributes)) element2.setAttribute(name, attr);
+    if (value !== void 0) element2.textContent = value;
+    return element2;
+  }
+  function line(x1, y1, x2, y2, className) {
+    return svg("line", { x1, y1, x2, y2, class: className });
+  }
+  function patternDefinitions(key) {
+    const definitions = svg("defs");
+    const hatch = svg("pattern", { id: key + "-hatch", width: 7, height: 7, patternUnits: "userSpaceOnUse" });
+    hatch.append(
+      svg("rect", { width: 7, height: 7, fill: "#e6e9e7" }),
+      svg("path", { d: "M-2 2 2 -2 M0 7 7 0 M5 9 9 5", fill: "none", stroke: "#a1afa9", "stroke-width": 1.05 })
+    );
+    const grain = svg("pattern", { id: key + "-grain", width: 243, height: 93, patternUnits: "userSpaceOnUse" });
+    grain.append(svg("path", {
+      d: "M-12 9c50-4 79 4 133 1s91-2 141 0M15 15c32-2 58 1 73 0m48-11c27-1 47-2 82 0M-6 42c46 1 66 1 98-1s55-3 88-1m12 2 42 1M-9 69c62 1 72-3 100-4s78 4 104 2 47-2 65-1M52 75c31-3 48-3 75-2m34 9c26 2 39 1 53 0",
+      fill: "none",
+      stroke: "#7e522c",
+      "stroke-width": 0.8,
+      opacity: 0.18
+    }));
+    definitions.append(hatch, grain);
+    return definitions;
+  }
+  function addDimensions(drawing, x, y, width, height, stock) {
+    const dimensions = svg("g", { class: "dimension-marks" });
+    dimensions.append(
+      line(x, y - 11, x, y - 26, "dimension-tick"),
+      line(x + width, y - 11, x + width, y - 26, "dimension-tick"),
+      line(x, y - 19, x + width, y - 19, "dimension-rule"),
+      line(x - 11, y, x - 26, y, "dimension-tick"),
+      line(x - 11, y + height, x - 26, y + height, "dimension-tick"),
+      line(x - 19, y, x - 19, y + height, "dimension-rule"),
+      svg("text", { x: x + width / 2, y: y - 30, class: "dimension-text" }, stock.width + " mm"),
+      svg("text", { transform: "translate(" + (x - 30) + " " + (y + height / 2) + ") rotate(-90)", class: "dimension-text" }, stock.height + " mm")
+    );
+    drawing.append(dimensions);
+  }
+  function rectFor(item, geometry) {
+    return {
+      x: geometry.x + item.x * geometry.scale,
+      y: geometry.y + item.y * geometry.scale,
+      width: item.width * geometry.scale,
+      height: item.height * geometry.scale
+    };
+  }
+  function addPiece(drawing, piece, geometry, info, key) {
+    const rect = rectFor(piece, geometry);
+    const group = svg("g");
+    const dimension = piece.width + " × " + piece.height;
+    group.append(
+      svg("title", {}, info.code + " · " + piece.id + " · " + dimension + " mm" + (piece.rotated ? " · Rotated 90°" : "") + " · " + piece.path),
+      svg("rect", { ...rect, fill: fills[info.index % fills.length] }),
+      svg("rect", { ...rect, fill: "url(#" + key + "-grain)", class: "piece-outline" })
+    );
+    const center = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    const vertical = rect.width < 86 && rect.height > rect.width * 2;
+    const space = vertical ? rect.height : rect.width;
+    const depth = vertical ? rect.width : rect.height;
+    if (space > 15 && depth > 12) {
+      const textGroup = svg("g", { transform: "translate(" + center.x + " " + center.y + ")" + (vertical ? " rotate(-90)" : "") });
+      const label = info.code + " · " + piece.id;
+      const fontSize = Math.min(20 * geometry.typeScale, Math.max(15, space / 9), depth * 0.53);
+      const dimensionSize = 14 * geometry.typeScale;
+      const fullLabelFits = label.length * fontSize * 0.56 + 14 < space;
+      const displayName = fullLabelFits ? label : info.code;
+      const showDimensions = depth >= (fontSize + dimensionSize) * 1.15 && (dimension.length + 2) * dimensionSize * 0.55 + 8 < space;
+      textGroup.append(svg("text", { x: 0, y: showDimensions ? -3 : fontSize * 0.32, "font-size": fontSize, class: "diagram-part-name" }, displayName));
+      if (showDimensions) {
+        const detail = dimension + (piece.rotated ? " ↻" : "");
+        textGroup.append(svg("text", { x: 0, y: dimensionSize + 3, "font-size": dimensionSize, class: "diagram-part-size" }, detail));
+      }
+      group.append(textGroup);
+    }
+    drawing.append(group);
+  }
+  function addOffcut(drawing, offcut, geometry, key) {
+    const rect = rectFor(offcut, geometry);
+    const group = svg("g");
+    group.append(
+      svg("title", {}, "Offcut · " + offcut.width + " × " + offcut.height + " mm · " + offcut.path),
+      svg("rect", { ...rect, fill: "url(#" + key + "-hatch)", class: "offcut-outline" })
+    );
+    const vertical = rect.width < 75 && rect.height > rect.width * 2;
+    const length = vertical ? rect.height : rect.width;
+    const depth = vertical ? rect.width : rect.height;
+    const typeSize = 13 * geometry.typeScale;
+    if (length >= 85 && depth >= typeSize * 1.6) {
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      const size = offcut.width + " × " + offcut.height;
+      const label = size.length * typeSize * 0.55 + 70 < length ? "Offcut · " + size : "Offcut";
+      group.append(svg("text", {
+        transform: "translate(" + x + " " + y + ")" + (vertical ? " rotate(-90)" : ""),
+        y: typeSize * 0.32,
+        "font-size": typeSize,
+        class: "diagram-offcut"
+      }, label));
+    }
+    drawing.append(group);
+  }
+  function cutLine(cut2, geometry) {
+    const rect = rectFor(cut2, geometry);
+    const offset = (cut2.at + cut2.kerfUsed / 2) * geometry.scale;
+    if (cut2.axis === "x") return [rect.x + offset, rect.y, rect.x + offset, rect.y + rect.height];
+    return [rect.x, rect.y + offset, rect.x + rect.width, rect.y + offset];
+  }
+  function highlightCut(drawing, cut2, geometry) {
+    const [x1, y1, x2, y2] = cutLine(cut2, geometry);
+    drawing.append(line(x1, y1, x2, y2, "cut-highlight"));
+    const labelWidth = cut2.number >= 100 ? 69 : 61;
+    const labelX = Math.min(900 - labelWidth - 5, Math.max(5, (x1 + x2 - labelWidth) / 2));
+    const labelY = Math.min(geometry.y + geometry.height - 23, Math.max(geometry.y, (y1 + y2) / 2 - 12));
+    drawing.append(svg("rect", { x: labelX, y: labelY, width: labelWidth, height: 24, rx: 3, fill: "#125d9a" }));
+    drawing.append(svg("text", { x: labelX + labelWidth / 2, y: labelY + 16, class: "highlight-label" }, "Cut " + cut2.number));
+  }
+  function makeDiagram(sheet, stock, partInfo, key, index, selectedCut = null, displayWidth = 900) {
+    const width = 900;
+    const height = Math.min(620, Math.max(330, Math.round((width - 118) * stock.height / stock.width + 88)));
+    const scale = Math.min((width - 118) / stock.width, (height - 88) / stock.height);
+    const boardWidth = stock.width * scale;
+    const boardHeight = stock.height * scale;
+    const typeScale = Math.min(1.75, Math.max(1, (width / displayWidth) ** 0.62));
+    const geometry = { scale, typeScale, x: (width - boardWidth) / 2 + 9, y: (height - boardHeight) / 2 + 12, width: boardWidth, height: boardHeight };
+    const drawing = svg("svg", { viewBox: "0 0 " + width + " " + height, role: "img", "aria-labelledby": key + "-title " + key + "-desc", class: "cut-diagram" });
+    drawing.append(
+      svg("title", { id: key + "-title" }, "Cutting diagram for sheet " + (index + 1)),
+      svg("desc", { id: key + "-desc" }, stock.width + " by " + stock.height + " millimetres, with " + sheet.pieces.length + " panels and " + sheet.cuts.length + " cuts. Coordinates and dimensions are listed below."),
+      patternDefinitions(key)
+    );
+    addDimensions(drawing, geometry.x, geometry.y, boardWidth, boardHeight, stock);
+    const board = { x: geometry.x, y: geometry.y, width: boardWidth, height: boardHeight };
+    drawing.append(svg("rect", { ...board, fill: "#3e5664" }));
+    sheet.offcuts.forEach((offcut) => addOffcut(drawing, offcut, geometry, key));
+    sheet.pieces.forEach((piece) => addPiece(drawing, piece, geometry, partInfo.get(piece.id), key));
+    for (const cut2 of sheet.cuts) drawing.append(line(...cutLine(cut2, geometry), "saw-line"));
+    drawing.append(svg("rect", { ...board, fill: "none", class: "sheet-outline" }));
+    if (selectedCut !== null) {
+      const cut2 = sheet.cuts.find((item) => item.number === selectedCut);
+      if (cut2) highlightCut(drawing, cut2, geometry);
+    }
+    return drawing;
+  }
+
+  // src/app.js
+  function calculate(job) {
+    const plan = solve(job);
+    return { method: plan.method, lowerBound: plan.lowerBound, ...verifyPlan(job, plan) };
+  }
+  if (typeof document === "undefined") {
+    self.onmessage = ({ data }) => {
+      try {
+        self.postMessage({ result: calculate(data) });
+      } catch (error) {
+        self.postMessage({ error: error.message });
+      }
+    };
+  } else {
+    startPlanner();
+  }
+  function element(tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== void 0) node.textContent = value;
+    return node;
+  }
+  function icon(name) {
+    const ns = "http://www.w3.org/2000/svg";
+    const graphic = document.createElementNS(ns, "svg");
+    graphic.setAttribute("class", "icon");
+    graphic.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS(ns, "use");
+    use.setAttribute("href", "#i-" + name);
+    graphic.append(use);
+    return graphic;
+  }
+  function codeFor(index) {
+    const last = String.fromCharCode(65 + index % 26);
+    return index < 26 ? last : codeFor(Math.floor(index / 26) - 1) + last;
+  }
+  function panelField(name, type, value) {
+    const input = element("input");
+    input.type = type;
+    input.name = name;
+    input.dataset.field = name;
+    if (name === "canRotate") {
+      input.checked = value;
+    } else {
+      input.required = true;
+      input.value = value;
+    }
+    if (type === "number") {
+      input.step = 1;
+      input.min = 1;
+      input.max = name === "quantity" ? 60 : 1e4;
+      input.inputMode = "numeric";
+    }
+    if (name === "id") input.maxLength = 60;
+    return input;
+  }
+  function createRow(part) {
+    const row = element("div", "part-row");
+    row.setAttribute("role", "group");
+    const top = element("div", "row-heading");
+    const code = element("span", "part-code");
+    code.setAttribute("aria-hidden", "true");
+    const name = panelField("id", "text", part.id);
+    const remove = element("button", "remove-button");
+    remove.type = "button";
+    remove.dataset.remove = "";
+    remove.append(icon("remove"));
+    top.append(code, name, remove);
+    const fields = element("div", "part-fields");
+    for (const [key, caption] of [["width", "Width (mm)"], ["height", "Height (mm)"], ["quantity", "Qty"]]) {
+      const label = element("label", "", caption);
+      label.append(panelField(key, "number", part[key]));
+      fields.append(label);
+    }
+    const rotation = element("label", "rotation");
+    rotation.append(panelField("canRotate", "checkbox", part.canRotate), document.createTextNode("Allow 90°"));
+    rotation.title = "Allow a quarter-turn from the entered orientation. Width follows the stock grain.";
+    row.append(top, fields, rotation);
+    return row;
+  }
+  function readRow(row) {
+    const input = (field) => row.querySelector('[data-field="' + field + '"]');
+    return {
+      id: input("id").value.trim(),
+      width: input("width").valueAsNumber,
+      height: input("height").valueAsNumber,
+      quantity: input("quantity").valueAsNumber,
+      canRotate: input("canRotate").checked
+    };
+  }
+  function plural(count, singular, multiple = singular + "s") {
+    return count + " " + (count === 1 ? singular : multiple);
+  }
+  function table(headers, rows, className = "") {
+    const grid = element("table", className);
+    const header = grid.createTHead().insertRow();
+    for (const text of headers) {
+      const th = element("th", "", text);
+      th.scope = "col";
+      header.append(th);
+    }
+    const body = grid.createTBody();
+    for (const values of rows) {
+      const tr = body.insertRow();
+      for (const value of values) {
+        const cell = tr.insertCell();
+        if (value instanceof Node) cell.append(value);
+        else cell.textContent = value;
+      }
+    }
+    const wrap = element("div", "table-wrap");
+    wrap.append(grid);
+    return wrap;
+  }
+  function cutTable(sheet, interactive, selectedCut) {
+    if (!sheet.cuts.length) return element("p", "empty-cuts", "The panel uses the full sheet. No cuts are required.");
+    const rows = sheet.cuts.map((cut2) => {
+      const number = element(interactive ? "button" : "span", "cut-number", cut2.number);
+      if (interactive) {
+        number.type = "button";
+        number.dataset.cut = cut2.number;
+        number.setAttribute("aria-label", "Highlight cut " + cut2.number + " on the sheet");
+        number.setAttribute("aria-pressed", String(cut2.number === selectedCut));
+        number.title = "Highlight cut " + cut2.number;
+      }
+      const path = element("span", "piece-path", cut2.path);
+      const size = element("small", "workpiece-size", cut2.width + " × " + cut2.height + " mm");
+      const workpiece = element("span", "workpiece");
+      workpiece.append(path, size);
+      const edge = cut2.axis === "x" ? "left" : "top";
+      const measure = element("span", "measure");
+      measure.append(element("strong", "", cut2.at + " mm"), document.createTextNode(" from " + edge));
+      const direction = element("span", "direction");
+      direction.append(element("i", "axis axis-" + cut2.axis), document.createTextNode(cut2.axis === "x" ? "Vertical" : "Horizontal"));
+      return [number, workpiece, direction, measure];
+    });
+    return table(["Cut", "Workpiece", "Direction", "Measure"], rows, "cut-table");
+  }
+  function locationTables(sheet, info) {
+    const block = element("div", "locations");
+    const panelSection = element("section", "panel-locations");
+    const offcutSection = element("section", "offcut-locations");
+    const panels = sheet.pieces.map((piece) => [
+      info.get(piece.id).code + " · " + piece.id + " #" + piece.instance,
+      element("span", "piece-path", piece.path),
+      piece.width + " × " + piece.height,
+      piece.x + ", " + piece.y,
+      piece.rotated ? "90°" : "0°"
+    ]);
+    panelSection.append(
+      element("h3", "", "Panel placements"),
+      element("p", "location-note", "Positions are measured from the top-left corner of the sheet, in millimetres."),
+      table(["Panel", "Workpiece", "Size (mm)", "X, Y (mm)", "Turn"], panels)
+    );
+    offcutSection.append(element("h3", "", "Offcuts"));
+    if (sheet.offcuts.length) {
+      offcutSection.append(table(["Workpiece", "Size (mm)", "X, Y (mm)"], sheet.offcuts.map((piece) => [
+        element("span", "piece-path", piece.path),
+        piece.width + " × " + piece.height,
+        piece.x + ", " + piece.y
+      ])));
+    } else offcutSection.append(element("p", "location-note", "This sheet has no offcuts."));
+    block.append(panelSection, offcutSection);
+    return block;
+  }
+  function makeLegend() {
+    const legend = element("div", "legend");
+    for (const [key, label] of [["panel", "Panel"], ["offcut", "Offcut"], ["cut", "Saw cut"]]) {
+      const item = element("span");
+      item.append(element("i", "swatch " + key + "-swatch"), document.createTextNode(label));
+      legend.append(item);
+    }
+    return legend;
+  }
+  function buildPrintPages(result, job, info) {
+    const pages = document.createDocumentFragment();
+    result.sheets.forEach((sheet, i) => {
+      const page = element("article", "print-sheet");
+      if (sheet.cuts.length <= 14 && sheet.pieces.length <= 9 && sheet.offcuts.length <= 10) {
+        page.classList.add("compact-sheet");
+      }
+      const head = element("header", "print-head");
+      head.append(element("strong", "", "Sheet Cutting Planner"), element("span", "", "Sheet " + (i + 1) + " of " + result.sheets.length));
+      const method = result.method === "exact" ? "Exact minimum sheet count" : "Heuristic layout, lower bound " + result.lowerBound;
+      const metadata = job.sheet.width + " × " + job.sheet.height + " mm stock  ·  " + job.kerf + " mm blade kerf  ·  " + method;
+      const diagram = element("div", "print-diagram");
+      diagram.append(makeDiagram(sheet, job.sheet, info, "print-" + i, i));
+      page.append(head, element("h1", "", "Sheet " + (i + 1)), element("p", "print-meta", metadata), diagram, makeLegend());
+      page.append(
+        element("h2", "", "Cut sequence"),
+        element("p", "location-note", "Measure on the named workpiece. A is the left or top piece. B is the right or bottom piece. Keep the blade on the right or bottom side of the mark."),
+        cutTable(sheet, false, null),
+        locationTables(sheet, info)
+      );
+      pages.append(page);
+    });
+    return pages;
+  }
+  function startPlanner() {
+    const get = (id) => document.getElementById(id);
+    const rows = get("part-rows");
+    let version = 0;
+    let timer;
+    let worker;
+    let current;
+    let sheetIndex = 0;
+    let selectedCut = null;
+    let pendingPanelNumber = 1;
+    let importRequest = 0;
+    function rowLabels() {
+      [...rows.children].forEach((row, index) => {
+        const code = codeFor(index);
+        row.querySelector(".part-code").textContent = code;
+        row.setAttribute("aria-label", "Panel " + code);
+        row.querySelector('[data-field="id"]').setAttribute("aria-label", "Panel " + code + " name");
+        const remove = row.querySelector("[data-remove]");
+        remove.setAttribute("aria-label", "Remove panel " + code);
+        remove.title = "Remove panel " + code;
+      });
+      get("type-count").textContent = plural(rows.children.length, "type");
+      get("add-panel").disabled = rows.children.length >= 60;
+    }
+    function readJob() {
+      return {
+        sheet: { width: get("sheet-width").valueAsNumber, height: get("sheet-height").valueAsNumber },
+        kerf: get("kerf").valueAsNumber,
+        parts: [...rows.children].map(readRow)
+      };
+    }
+    function fillJob(job) {
+      get("sheet-width").value = job.sheet.width;
+      get("sheet-height").value = job.sheet.height;
+      get("kerf").value = job.kerf;
+      rows.replaceChildren(...job.parts.map(createRow));
+      sheetIndex = 0;
+      rowLabels();
+    }
+    function orderFeedback(message, isError = false) {
+      const note = get("order-feedback");
+      note.hidden = !message;
+      note.classList.toggle("order-error", isError);
+      note.textContent = message;
+    }
+    function showMessage(title, detail, error = false) {
+      const box = get("plan-message");
+      box.classList.toggle("message-error", error);
+      box.hidden = false;
+      const contents = element("div");
+      contents.append(element("h2", "", title));
+      if (detail) contents.append(element("p", "", detail));
+      box.replaceChildren(icon(error ? "alert" : "panels"), contents);
+      get("plan-status").textContent = title + (detail ? ". " + detail : "");
+      get("print-pages").replaceChildren(element("p", "", title + (detail ? ". " + detail : "")));
+    }
+    function paintDiagram() {
+      const sheet = current.result.sheets[sheetIndex];
+      const container = get("sheet-diagram");
+      const width = container.clientWidth || get("plan").clientWidth;
+      container.replaceChildren(makeDiagram(sheet, current.job.sheet, current.info, "active-drawing", sheetIndex, selectedCut, width));
+    }
+    function showSheet(index) {
+      sheetIndex = index;
+      selectedCut = null;
+      const { result, job, info } = current;
+      const sheet = result.sheets[index];
+      get("sheet-heading").textContent = "Sheet " + (index + 1);
+      get("stock-dims").textContent = job.sheet.width + " × " + job.sheet.height + " mm";
+      get("sheet-select").value = String(index);
+      get("prev-sheet").disabled = index === 0;
+      get("next-sheet").disabled = index === result.sheets.length - 1;
+      get("sequence-count").textContent = plural(sheet.cuts.length, "cut");
+      get("cut-list").replaceChildren(cutTable(sheet, true, null));
+      get("placements").replaceChildren(locationTables(sheet, info));
+      const materialArea = element("p", "area-totals");
+      const fmt = (number) => number.toLocaleString("en-US") + " mm²";
+      materialArea.textContent = "Whole job totals · Panels " + fmt(result.totals.partArea) + " · Offcuts " + fmt(result.totals.offcutArea) + " · Saw kerf " + fmt(result.totals.kerfArea) + ".";
+      get("placements").append(materialArea);
+      paintDiagram();
+    }
+    function displayResult(job, result) {
+      const info = new Map(job.parts.map((part, i) => [part.id, { index: i, code: codeFor(i) }]));
+      current = { job, result, info };
+      const method = get("method");
+      const exact = result.method === "exact";
+      method.replaceChildren(icon(exact ? "check" : "panels"), document.createTextNode(exact ? "Exact sheet minimum" : "Heuristic layout"));
+      method.title = exact ? "Minimum sheet count for full-span guillotine cuts." : "Feasible layout found by a heuristic. Sheet-count lower bound " + result.lowerBound + ".";
+      method.hidden = false;
+      method.classList.toggle("is-heuristic", !exact);
+      const panelCount = result.sheets.reduce((sum, sheet) => sum + sheet.pieces.length, 0);
+      const values = [
+        [exact ? "Stock sheets" : "Stock sheets (bound " + result.lowerBound + ")", result.sheets.length],
+        ["Panels placed", panelCount],
+        ["Material yield", (result.totals.utilization * 100).toFixed(1) + "%"],
+        ["Saw cuts", result.totals.cutCount]
+      ];
+      const metrics = values.map(([label, value]) => {
+        const item = element("div");
+        item.append(element("dt", "", label), element("dd", "", value));
+        return item;
+      });
+      get("metrics").replaceChildren(...metrics);
+      get("sheet-select").replaceChildren(...result.sheets.map((sheet, i) => new Option(i + 1 + " of " + result.sheets.length, i)));
+      get("sheet-navigation").hidden = result.sheets.length === 1;
+      showSheet(Math.min(sheetIndex, result.sheets.length - 1));
+      get("results").hidden = false;
+      get("plan-message").hidden = true;
+      get("print-pages").replaceChildren(buildPrintPages(result, job, info));
+      get("print-plan").disabled = false;
+      get("plan-status").textContent = "Cutting plan ready. " + plural(result.sheets.length, "sheet") + ", " + plural(panelCount, "panel") + ", " + plural(result.totals.cutCount, "cut") + ".";
+    }
+    function recalculate(delay = 180) {
+      const revision = ++version;
+      clearTimeout(timer);
+      if (worker) {
+        worker.terminate();
+        worker = void 0;
+      }
+      current = void 0;
+      get("results").hidden = true;
+      get("method").hidden = true;
+      get("print-plan").disabled = true;
+      get("save-order").disabled = true;
+      const job = readJob();
+      try {
+        expandJob(job);
+      } catch (error) {
+        showMessage("Check the job inputs", error.message, true);
+        return;
+      }
+      get("save-order").disabled = false;
+      showMessage("Calculating cutting plan…", "");
+      timer = setTimeout(() => {
+        function receive(data) {
+          if (revision !== version) return;
+          if (worker) worker.terminate();
+          worker = void 0;
+          if (data.error) showMessage("Could not calculate the plan", data.error, true);
+          else displayResult(job, data.result);
+        }
+        function onMainThread() {
+          if (revision !== version) return;
+          try {
+            receive({ result: calculate(job) });
+          } catch (error) {
+            receive({ error: error.message });
+          }
+        }
+        const workerUrl = document.querySelector('script[src="./src/app.js"]')?.src;
+        if (!workerUrl) {
+          onMainThread();
+          return;
+        }
+        try {
+          worker = new Worker(workerUrl, { type: "module" });
+          worker.onmessage = ({ data }) => receive(data);
+          worker.onerror = (event) => {
+            event.preventDefault();
+            onMainThread();
+          };
+          worker.postMessage(job);
+        } catch {
+          onMainThread();
+        }
+      }, delay);
+    }
+    get("sheet-width").max = get("sheet-height").max = 1e4;
+    get("kerf").max = 100;
+    fillJob(exampleJob());
+    get("open-order").addEventListener("click", () => get("order-file").click());
+    get("order-file").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      const request = ++importRequest;
+      const startVersion = version;
+      try {
+        const text = await file.text();
+        if (request !== importRequest) return;
+        let job;
+        try {
+          job = JSON.parse(text.replace(/^\uFEFF/, ""));
+        } catch {
+          throw new Error("Choose a valid JSON order file.");
+        }
+        expandJob(job);
+        if (startVersion !== version) {
+          orderFeedback("The inputs changed while the file was opening. Open the order again to replace them.", true);
+          return;
+        }
+        fillJob(job);
+        recalculate(0);
+        orderFeedback("Opened " + file.name + ".");
+      } catch (error) {
+        if (request === importRequest) orderFeedback("Could not open " + file.name + ". " + error.message, true);
+      }
+    });
+    get("save-order").addEventListener("click", () => {
+      const job = readJob();
+      try {
+        expandJob(job);
+      } catch (error) {
+        orderFeedback(error.message, true);
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([JSON.stringify(job, null, 2) + "\n"], { type: "application/json" }));
+      const link = element("a");
+      link.href = url;
+      link.download = "cutting-order.json";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1e3);
+      orderFeedback("Downloaded cutting-order.json.");
+    });
+    let planWidth = get("plan").clientWidth;
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(([entry]) => {
+        const width = Math.round(entry.contentRect.width);
+        if (width !== planWidth && current) paintDiagram();
+        planWidth = width;
+      }).observe(get("plan"));
+    }
+    get("job-form").addEventListener("submit", (event) => event.preventDefault());
+    get("job-form").addEventListener("input", () => {
+      orderFeedback("");
+      recalculate();
+    });
+    get("add-panel").addEventListener("click", () => {
+      const job = readJob();
+      const ids = new Set(job.parts.map((part) => part.id));
+      let id;
+      do {
+        id = "Panel " + pendingPanelNumber++;
+      } while (ids.has(id));
+      const row = createRow({ id, width: Math.min(600, job.sheet.width || 600), height: Math.min(300, job.sheet.height || 300), quantity: 1, canRotate: true });
+      rows.append(row);
+      rowLabels();
+      const nameInput = row.querySelector('[data-field="id"]');
+      nameInput.focus();
+      nameInput.select();
+      recalculate();
+    });
+    rows.addEventListener("click", (event) => {
+      const remove = event.target.closest("[data-remove]");
+      if (!remove) return;
+      const row = remove.closest(".part-row");
+      const next = row.nextElementSibling || row.previousElementSibling;
+      row.remove();
+      rowLabels();
+      (next?.querySelector('[data-field="id"]') || get("add-panel")).focus();
+      recalculate();
+    });
+    function selectSheet(index) {
+      if (!current || index < 0 || index >= current.result.sheets.length) return;
+      showSheet(index);
+      get("plan-status").textContent = "Showing sheet " + (index + 1) + " of " + current.result.sheets.length + ".";
+    }
+    get("sheet-select").addEventListener("change", (event) => selectSheet(Number(event.target.value)));
+    get("prev-sheet").addEventListener("click", () => selectSheet(sheetIndex - 1));
+    get("next-sheet").addEventListener("click", () => selectSheet(sheetIndex + 1));
+    get("cut-list").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-cut]");
+      if (!button || !current) return;
+      const number = Number(button.dataset.cut);
+      selectedCut = selectedCut === number ? null : number;
+      for (const control of get("cut-list").querySelectorAll("[data-cut]")) {
+        control.setAttribute("aria-pressed", String(Number(control.dataset.cut) === selectedCut));
+      }
+      paintDiagram();
+      get("plan-status").textContent = selectedCut === null ? "Showing all cuts." : "Highlighted cut " + selectedCut + " on sheet " + (sheetIndex + 1) + ".";
+    });
+    get("print-plan").addEventListener("click", () => {
+      if (current) window.print();
+    });
+    recalculate(0);
+  }
+})();
+
+</script>
+</body>
+</html>

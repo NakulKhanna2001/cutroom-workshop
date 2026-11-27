@@ -1,0 +1,7 @@
+{
+  "sheet": { "width": 1200, "height": 600 },
+  "kerf": 3,
+  "parts": [
+    { "id": "Cabinet door", "width": 600, "height": 600, "quantity": 2, "canRotate": false }
+  ]
+}

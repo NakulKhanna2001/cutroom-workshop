@@ -1,0 +1,7 @@
+{
+  "sheet": { "width": 1000, "height": 300 },
+  "kerf": 3,
+  "parts": [
+    { "id": "Shelf", "width": 400, "height": 300, "quantity": 2, "canRotate": false }
+  ]
+}

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#193146">
+  <title>Sheet Cutting Planner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23193146'/%3E%3Cpath d='M5 6h10v20H5zM18 6h9v8h-9zM18 17h9v9h-9z' fill='%23edbe7f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3h10v5M6 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v7H7zM17.5 11h.1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-remove" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="i-stock" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-panels" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="1"/><path d="M11 4v16m0-9h9.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19.5 7"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3.5 10a8 8 0 1 1 1.8 8.2M3 4v6h6"/></symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24"><path d="m3 15 12-12 6 6L9 21zM6.5 11.5l2 2m1-5 2 2m1-5 2 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m12 3 10 17H2zM12 9v5m0 3h.01"/></symbol>
+  </svg>
+  <a class="skip-link" href="#plan">Skip to cutting plan</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="wordmark">
+        <svg class="brand-mark" width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect x="1" y="2" width="12" height="30" rx="1.7" fill="#F5CC94"/><rect x="16" y="2" width="17" height="12" rx="1.7" fill="#F5CC94"/><rect x="16" y="17" width="17" height="15" rx="1.7" fill="#DCAD70"/></svg>
+        <span>Sheet Cutting Planner</span>
+      </div>
+      <div class="toolbar-actions">
+        <span class="toolbar-units"><svg class="icon" aria-hidden="true"><use href="#i-ruler"/></svg> Millimetres</span>
+        <button id="print-plan" class="print-button" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-print"/></svg> Print plan</button>
+      </div>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside class="editor" aria-label="Job inputs" id="inputs" tabindex="-1">
+      <div class="editor-title">
+        <h2>Job setup</h2>
+        <div class="order-actions">
+          <button id="open-order" type="button">Open order</button>
+          <button id="save-order" type="button">Save order</button>
+        </div>
+        <a class="mobile-jump" href="#plan">View plan</a>
+      </div>
+      <input id="order-file" type="file" accept=".json,application/json" hidden>
+      <p id="order-feedback" class="order-feedback" role="status" hidden></p>
+      <form id="job-form" novalidate autocomplete="off">
+        <section class="stock-section" aria-labelledby="stock-heading">
+          <h3 class="section-heading" id="stock-heading"><svg class="icon" aria-hidden="true"><use href="#i-stock"/></svg> Sheet stock</h3>
+          <div class="stock-fields">
+            <label>Width <span class="unit-input"><input id="sheet-width" name="sheetWidth" type="number" required min="1" step="1" inputmode="numeric"><span>mm</span></span></label>
+            <label>Height <span class="unit-input"><input id="sheet-height" name="sheetHeight" type="number" required min="1" step="1" inputmode="numeric"><span>mm</span></span></label>
+          </div>
+          <div class="kerf-field"><label for="kerf">Blade kerf</label><span class="unit-input"><input id="kerf" name="kerf" type="number" required min="0" step="1" inputmode="numeric"><span>mm</span></span></div>
+        </section>
+        <section class="parts-section" aria-labelledby="parts-heading">
+          <div class="parts-heading"><h3 class="section-heading" id="parts-heading"><svg class="icon" aria-hidden="true"><use href="#i-panels"/></svg> Panels</h3><span id="type-count"></span></div>
+          <div id="part-rows"></div>
+          <button type="button" id="add-panel" class="add-button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add panel</button>
+        </section>
+      </form>
+    </aside>
+    <main id="plan" class="plan" tabindex="-1">
+      <div class="plan-title"><h1>Cutting plan</h1><a class="mobile-jump" href="#inputs">Edit inputs</a><span id="method" class="method" hidden></span></div>
+      <div id="plan-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div id="plan-message" class="plan-message"><p>Preparing the cutting plan…</p></div>
+      <div id="results" hidden>
+        <dl class="metrics" id="metrics"></dl>
+        <section class="drawing" aria-labelledby="sheet-heading">
+          <div class="drawing-heading">
+            <div><h2 id="sheet-heading"></h2><span id="stock-dims" class="stock-dims"></span></div>
+            <nav id="sheet-navigation" aria-label="Sheet navigation">
+              <button id="prev-sheet" type="button" class="icon-button" aria-label="Previous sheet"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+              <label class="sheet-select"><span class="sr-only">Select sheet</span><select id="sheet-select"></select><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></label>
+              <button id="next-sheet" type="button" class="icon-button" aria-label="Next sheet"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+            </nav>
+          </div>
+          <div id="sheet-diagram" class="sheet-diagram"></div>
+          <div class="diagram-footer"><div class="legend"><span><i class="swatch panel-swatch"></i>Panel</span><span><i class="swatch offcut-swatch"></i>Offcut</span><span><i class="swatch cut-swatch"></i>Saw cut</span></div><span class="scale-label">Scaled to fit</span></div>
+        </section>
+        <section class="sequence" aria-labelledby="sequence-heading">
+          <div class="sequence-heading"><h2 id="sequence-heading">Cut sequence</h2><span id="sequence-count"></span></div>
+          <p class="sequence-note">Measure on the named workpiece. A is the left or top piece. The blade takes material from the B side, to the right or below the mark.</p>
+          <div id="cut-list"></div>
+        </section>
+        <details id="placement-details" class="piece-details"><summary>Panel placements and offcuts <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></summary><div id="placements"></div></details>
+      </div>
+    </main>
+  </div>
+  <div id="print-pages"></div>
+  <noscript><p>This planner needs JavaScript to calculate a cutting plan.</p></noscript>
+</body>
+</html>
